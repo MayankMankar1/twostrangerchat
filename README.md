@@ -32,8 +32,27 @@ instances.
    `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`
 6. **Deploy.** Then open the site, tick 18+, and chat with yourself in two
    browsers.
-7. **Before telling anyone:** fill in every `[BRACKETED]` part of
-   `public/terms.html` and `public/privacy.html`, and have them reviewed.
+7. If you change a limit in `lib/config.js`, update `public/terms.html` and
+   `public/privacy.html` to match.
+
+## Links are blocked
+
+`public/linkcheck.js` is shared by the page and the server:
+
+- **The page** refuses to send a message with a link and keeps the text so
+  the person can edit it. Normal visitors never hit the server's block.
+- **The server** checks every message again and never delivers one with a
+  link. A link reaching the server means a bot or a modified page, so
+  3 attempts from one IP within 10 minutes block it for 1 hour
+  (`LINK_STRIKES`, `LINK_BAN_SECONDS`).
+
+It catches http/www links, bare domains (example.com), t.me/wa.me links,
+IP addresses, full-width letters, hidden characters, and spelled-out dots
+("example dot com", "example [.] com"). It leaves out domain endings that are
+everyday words (.in, .me, .to, .so, .is...) unless written with www or a
+path, so "ok.so" isn't blocked. Someone can still spell a link out in words;
+the Report button covers that. Run `node test/linkcheck.test.js` after
+changing it.
 
 Without the Turnstile keys the site refuses to start chats ("The bot check
 isn't set up on this site yet") instead of running unprotected. To run without

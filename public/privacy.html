@@ -9,18 +9,15 @@
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
-  <!--
-    TEMPLATE. Before launch: fill in every [BRACKETED] part and have a lawyer
-    review this page. Keep it in step with what the code actually does.
-  -->
+  <!-- Keep this page in step with what the code does (lib/config.js). -->
   <header class="top">
     <a class="brand" href="/"><span class="brand-mark" aria-hidden="true"></span>linger</a>
   </header>
   <main class="legal">
     <h1>Privacy Policy</h1>
-    <p class="updated">Last updated: [DATE]</p>
+    <p class="updated">Last updated: 11 December 2026</p>
 
-    <p>Linger is run by [YOUR NAME OR COMPANY]. This page explains what we handle when you use the site.
+    <p>This page explains what Linger handles when you use the site.
       Short version: no accounts, no names, no chat history.</p>
 
     <h2>What we don't collect</h2>
@@ -34,8 +31,9 @@
     <h2>What we handle, and why</h2>
     <ul>
       <li><strong>Your IP address</strong> reaches our servers, as it does with any website. We don't store
-        it as-is. We store a one-way keyed hash of it, used for rate limits and bans. These records
-        expire within minutes, or after 24 hours for bans and reports counts.</li>
+        it as-is. We store a one-way keyed hash of it, used for rate limits, link blocking and bans.
+        These records expire within minutes, after 1 hour for a link-spam block, or after 24 hours for
+        report-based bans and report counts.</li>
       <li><strong>A random session ID</strong> lives in the page's memory while it's open, so a chat survives
         a brief connection drop. It isn't stored on your device.</li>
       <li><strong>Your last 5 messages</strong> are kept for 10 minutes, only so they can be attached to a
@@ -49,7 +47,7 @@
     <ul>
       <li><strong>Vercel</strong> hosts the site. Its servers see your IP address and may keep standard
         access logs.</li>
-      <li><strong>[REDIS PROVIDER, e.g. Upstash]</strong> stores the short-lived data described above.</li>
+      <li><strong>Upstash</strong> runs the Redis database that stores the short-lived data described above.</li>
       <li><strong>Cloudflare Turnstile</strong> checks that you're a person before you chat. Cloudflare
         processes data from your browser to do this, under its own privacy policy.</li>
     </ul>
@@ -64,8 +62,8 @@
       someone from serious harm.</p>
 
     <h2>Your rights</h2>
-    <p>Because we don't know who you are, we usually can't link stored data to you. If you have a
-      question or request about your data, contact [CONTACT EMAIL].</p>
+    <p>Because we don't know who you are, we can't link stored data to you. Everything described above
+      deletes itself on the schedule shown.</p>
   </main>
   <footer class="foot"><a href="/">Back to chat</a> · <a href="/terms">Terms</a></footer>
 </body>

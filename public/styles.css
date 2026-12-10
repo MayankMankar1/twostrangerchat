@@ -218,7 +218,7 @@ body {
 .skip[data-state="ready"] { border-color: var(--danger); color: var(--danger); }
 .skip[data-state="ready"]:hover { background: rgba(226, 115, 91, .12); }
 .skip[data-state="new"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
-.skip.shake { animation: shake .35s ease; }
+.skip.shake, .input.shake { animation: shake .35s ease; }
 @keyframes shake {
   20%, 60% { transform: translateX(-4px); }
   40%, 80% { transform: translateX(4px); }

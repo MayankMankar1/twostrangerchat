@@ -1,3 +1,5 @@
+import { hasLink } from "/linkcheck.js";
+
 (() => {
   const $ = (id) => document.getElementById(id);
   const landing = $("landing");
@@ -383,6 +385,14 @@
     e.preventDefault();
     const text = input.value.trim();
     if (!text || state !== "chatting" || !online) return;
+    if (hasLink(text)) {
+      // Not sent. The text stays so they can edit it.
+      toast("Links aren't allowed here. Remove the link to send.");
+      input.classList.remove("shake");
+      void input.offsetWidth;
+      input.classList.add("shake");
+      return;
+    }
     send({ type: "msg", text });
     bubble(text, "me");
     input.value = "";

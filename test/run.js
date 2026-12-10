@@ -246,6 +246,25 @@ async function main() {
     crowd.forEach((x) => x.leave());
     await sleep(300);
 
+    // --- Links are never delivered; repeated attempts block the sender ---
+    const l1 = await client("L1", { port: PORTS[0], ip: "10.0.0.20" }).ready();
+    const l2 = await client("L2", { port: PORTS[1], ip: "10.0.0.21" }).ready();
+    await pair(l1, l2);
+    l1.send({ type: "msg", text: "free stuff at example dot com" });
+    const linkErr = await l1.next("error");
+    check(linkErr.message.includes("Links aren't allowed") && (await l2.none("msg", 1000)), "message with a link is refused and not delivered");
+    l1.send({ type: "msg", text: "t.me/spam" });
+    await l1.next("error");
+    l1.send({ type: "msg", text: "https://spam.example" });
+    const linkBan = await l1.next("fatal");
+    const l2End = await l2.next("ended");
+    check(linkBan.message.includes("1 hour") && l2End.reason === "left", "3rd link attempt blocks the sender for 1 hour and ends the chat");
+    const l1Again = client("L1-again", { ip: "10.0.0.20" });
+    await l1Again.open();
+    check((await l1Again.next("fatal")).message.includes("sending links"), "link-blocked network can't reconnect");
+    l2.leave();
+    await sleep(300);
+
     // --- Stranger's connection drops and never comes back ---
     const p = await client("P", { port: PORTS[0], ip: "10.0.0.10" }).ready();
     const q = await client("Q", { port: PORTS[1], ip: "10.0.0.11" }).ready();

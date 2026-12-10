@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "dev": "node dev-server.js",
-    "test": "node test/run.js"
+    "test": "node test/linkcheck.test.js && node test/run.js"
   },
   "engines": {
     "node": ">=20"
