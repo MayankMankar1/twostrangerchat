@@ -33,7 +33,7 @@
     <ul class="rules">
       <li>Be kind. There's a person on the other side.</li>
       <li>Don't share your name, socials, or where you live.</li>
-      <li>See something wrong? Press Report. It ends the chat right away.</li>
+      <li>Nothing is saved. Messages go to the other person and nowhere else.</li>
     </ul>
   </main>
 
@@ -41,7 +41,6 @@
   <main id="chat" class="chat" hidden>
     <div class="chatbar">
       <span id="status" class="status">Connecting…</span>
-      <button id="report" class="linkbtn" type="button" hidden>Report</button>
     </div>
 
     <div id="log" class="log" aria-live="polite"></div>
@@ -65,25 +64,6 @@
       <button id="send" class="btn primary send" type="submit" disabled>Send</button>
     </form>
   </main>
-
-  <!-- Report -->
-  <dialog id="report-dialog" class="dialog">
-    <form method="dialog" id="report-form">
-      <h2>Report this stranger</h2>
-      <p class="muted">The chat ends right away. Their last few messages are saved with the report.</p>
-      <fieldset>
-        <label><input type="radio" name="reason" value="spam" checked> Spam or ads</label>
-        <label><input type="radio" name="reason" value="harassment"> Harassment or hate</label>
-        <label><input type="radio" name="reason" value="sexual"> Sexual content</label>
-        <label><input type="radio" name="reason" value="underage"> Seems under 18</label>
-        <label><input type="radio" name="reason" value="other"> Something else</label>
-      </fieldset>
-      <div class="dialog-actions">
-        <button value="cancel" class="btn ghost" formnovalidate>Cancel</button>
-        <button value="report" class="btn danger">Report and end chat</button>
-      </div>
-    </form>
-  </dialog>
 
   <footer class="foot" id="foot">
     <a href="/terms">Terms</a> · <a href="/privacy">Privacy</a>

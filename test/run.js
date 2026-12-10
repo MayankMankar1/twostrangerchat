@@ -13,8 +13,7 @@ import Redis from "ioredis";
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const REDIS_URL = process.env.TEST_REDIS_URL || "redis://127.0.0.1:6379/9";
 const PREFIX = "lgtest:";
-const ADMIN = "test-admin-token";
-const PORTS = [3101, 3102];
+const PORTS = [3101, 3102, 3103, 3104];
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let failed = 0;
@@ -23,12 +22,28 @@ function check(ok, label) {
   if (!ok) failed++;
 }
 
+// Everything the test's Redis holds, as text, to check nothing personal is kept.
+async function dumpRedis(r) {
+  const keys = await r.keys(PREFIX + "*");
+  let text = "";
+  for (const k of keys) {
+    const type = await r.type(k);
+    if (type === "string") text += await r.get(k);
+    else if (type === "list") text += (await r.lrange(k, 0, -1)).join(" ");
+    else if (type === "set") text += (await r.smembers(k)).join(" ");
+    else if (type === "hash") text += JSON.stringify(await r.hgetall(k));
+    else if (type === "zset") text += (await r.zrange(k, 0, -1)).join(" ");
+    text += " ";
+  }
+  return { keys, text };
+}
+
 async function clearKeys(r) {
   const keys = await r.keys(PREFIX + "*");
   if (keys.length) await r.del(...keys);
 }
 
-function startServer(port) {
+function startServer(port, extraEnv = {}) {
   const child = spawn(process.execPath, ["dev-server.js"], {
     cwd: root,
     env: {
@@ -36,9 +51,7 @@ function startServer(port) {
       PORT: String(port),
       REDIS_URL,
       KEY_PREFIX: PREFIX,
-      TRUST_PROXY: "1", // lets the test pretend to be different IPs
-      MAX_CONN_PER_IP: "4",
-      ADMIN_TOKEN: ADMIN,
+      ...extraEnv,
     },
     stdio: ["ignore", "pipe", "pipe"],
   });
@@ -118,7 +131,7 @@ async function pair(a, b) {
 async function main() {
   const r = new Redis(REDIS_URL);
   await clearKeys(r);
-  const servers = await Promise.all(PORTS.map(startServer));
+  const servers = await Promise.all(PORTS.slice(0, 2).map((p) => startServer(p)));
 
   try {
     // --- Origin check ---
@@ -189,64 +202,28 @@ async function main() {
     b.leave();
     await sleep(300);
 
-    // --- Report ends the chat during the lock, and is recorded ---
-    const c = await client("C", { port: PORTS[0], ip: "10.0.0.3" }).ready();
-    const t = await client("T", { port: PORTS[1], ip: "10.0.0.66" }).ready();
-    await pair(t, c);
-    t.send({ type: "msg", text: "rude message" });
-    await c.next("msg");
-    c.send({ type: "report", reason: "harassment" });
-    const [rep, tEnd] = await Promise.all([c.next("reported"), t.next("ended")]);
-    check(!!rep && tEnd.reason === "left", "report during the lock ends the chat at once");
-
-    const noAuth = await fetch(`http://localhost:${PORTS[0]}/api/reports`);
-    check(noAuth.status === 401, "reports endpoint refuses requests without the admin token");
-    const list = await (
-      await fetch(`http://localhost:${PORTS[0]}/api/reports`, { headers: { authorization: `Bearer ${ADMIN}` } })
-    ).json();
-    const first = list.reports[0];
-    check(
-      first?.reason === "harassment" && first.messages.includes("rude message") && /^[0-9a-f]{32}$/.test(first.reportedIp),
-      "report saved with reason, the reported messages and a hashed IP (no raw IP)",
-    );
-    c.leave();
-
-    // --- Three reports from different people ban the reported network ---
-    for (const n of [4, 5]) {
-      const rr = await client(`R${n}`, { port: PORTS[n % 2], ip: `10.0.0.${n}` }).ready();
-      t.send({ type: "find" });
-      await sleep(150);
-      rr.send({ type: "find" });
-      await Promise.all([t.next("matched"), rr.next("matched")]);
-      rr.send({ type: "report", reason: "spam" });
-      await rr.next("reported");
-      rr.leave();
-      if (n === 4) await t.next("ended");
-    }
-    const kicked = await t.next("fatal");
+    // --- Nothing about people is stored ---
+    const n1 = await client("N1", { port: PORTS[0], ip: "10.0.0.31" }).ready();
+    const n2 = await client("N2", { port: PORTS[1], ip: "10.0.0.32" }).ready();
+    await pair(n1, n2);
+    n1.send({ type: "msg", text: "secret-words-123" });
+    await n2.next("msg");
     await sleep(300);
-    check(kicked.message.includes("blocked") && t.closeCode === 4010, "third report from a different person bans the reported user");
-    const again = client("T-again", { ip: "10.0.0.66" });
-    await again.open();
-    const refused = await again.next("fatal");
-    check(refused.message.includes("blocked"), "banned network can't reconnect");
-
-    // --- Per-IP connection limit (4 in this test) ---
-    const crowd = [];
-    for (let i = 0; i < 4; i++) {
-      const x = client(`N${i}`, { ip: "10.0.0.77" });
-      await x.open();
-      await x.next("hello");
-      crowd.push(x);
-    }
-    const fifth = client("N5", { ip: "10.0.0.77" });
-    await fifth.open();
-    const tooMany = await fifth.next("fatal");
-    check(tooMany.message.includes("Too many connections"), "5th connection from one IP is refused");
-    crowd.forEach((x) => x.leave());
+    const dump = await dumpRedis(r);
+    const allowedKeys = /^lgtest:(queue|queued|partner|matched|last|alive|verified|owner|janitor|mb:[0-9a-f-]+|n:[0-9a-f-]+)$/;
+    const odd = dump.keys.filter((k) => !allowedKeys.test(k));
+    check(odd.length === 0, `Redis holds only matching state${odd.length ? " (unexpected: " + odd.join(", ") + ")" : ""}`);
+    check(!dump.text.includes("secret-words-123") && !dump.text.includes("are you still there"), "delivered messages are not kept in Redis");
+    check(!/10\.0\.0\.\d+/.test(dump.text), "no IP address is stored");
+    n1.send({ type: "report", reason: "spam" });
+    check(await n1.none("reported", 800), "there is no report feature");
+    n1.leave();
+    await sleep(500);
+    check(!(await r.hexists(PREFIX + "partner", n2.sid)) && !(await r.zscore(PREFIX + "alive", n1.sid)), "leaving clears the session from Redis");
+    n2.leave();
     await sleep(300);
 
-    // --- Links are never delivered; repeated attempts block the sender ---
+    // --- Links are never delivered; repeated attempts close the connection ---
     const l1 = await client("L1", { port: PORTS[0], ip: "10.0.0.20" }).ready();
     const l2 = await client("L2", { port: PORTS[1], ip: "10.0.0.21" }).ready();
     await pair(l1, l2);
@@ -256,14 +233,44 @@ async function main() {
     l1.send({ type: "msg", text: "t.me/spam" });
     await l1.next("error");
     l1.send({ type: "msg", text: "https://spam.example" });
-    const linkBan = await l1.next("fatal");
+    const linkClose = await l1.next("fatal");
     const l2End = await l2.next("ended");
-    check(linkBan.message.includes("1 hour") && l2End.reason === "left", "3rd link attempt blocks the sender for 1 hour and ends the chat");
+    await sleep(200);
+    check(linkClose.message.includes("Links") && l1.closeCode === 4009 && l2End.reason === "left", "3rd link attempt closes the sender's connection and ends the chat");
     const l1Again = client("L1-again", { ip: "10.0.0.20" });
     await l1Again.open();
-    check((await l1Again.next("fatal")).message.includes("sending links"), "link-blocked network can't reconnect");
+    check(!!(await l1Again.next("hello")), "no ban is kept: the same person can start over");
+    l1Again.leave();
     l2.leave();
     await sleep(300);
+
+    // --- Setup check ---
+    const h = await (await fetch(`http://localhost:${PORTS[0]}/api/health`)).json();
+    check(h.ok === true && h.redis.connected === true, "/api/health reports Redis connected");
+
+    // --- A Vercel deployment with no Redis says so clearly ---
+    const bare = await startServer(PORTS[2], { VERCEL: "1", REDIS_URL: "" });
+    servers.push(bare);
+    const hb = await fetch(`http://localhost:${PORTS[2]}/api/health`);
+    const hbody = await hb.json();
+    check(hb.status === 503 && /No Redis is connected|No redis:\/\/ address found/.test(hbody.redis.problem), "/api/health explains when no Redis is connected");
+    const nb = client("NoDB", { port: PORTS[2] });
+    await nb.open(PORTS[2]);
+    const nbFatal = await nb.next("fatal");
+    check(nbFatal.message.includes("database isn't connected"), "visitors see \"database isn't connected\" instead of \"server busy\"");
+
+    // --- On Vercel without Turnstile keys the bot check is simply off ---
+    const nokeys = await startServer(PORTS[3], { VERCEL: "1" });
+    servers.push(nokeys);
+    const nk = client("NoKeys", { port: PORTS[3] });
+    await nk.open(PORTS[3]);
+    const nkHello = await nk.next("hello");
+    nk.send({ type: "verify", agreed: true });
+    const nkOk = await nk.next("verified");
+    check(nkHello.turnstileSiteKey === null && !!nkOk, "without Turnstile keys the bot check is off and chats can start");
+    const nkHealth = await (await fetch(`http://localhost:${PORTS[3]}/api/health`)).json();
+    check(nkHealth.ok === true && nkHealth.botCheck.on === false, "/api/health reports the bot check as off");
+    nk.leave();
 
     // --- Stranger's connection drops and never comes back ---
     const p = await client("P", { port: PORTS[0], ip: "10.0.0.10" }).ready();

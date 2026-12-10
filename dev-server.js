@@ -1,8 +1,8 @@
 // Local development server. On Vercel this file isn't used: Vercel serves
-// public/ and runs api/ws.js and api/reports.js itself.
+// public/ and runs api/ws.js and api/health.js itself.
 //
 // It mimics Vercel: the same security headers from vercel.json, clean URLs
-// (/terms → terms.html), the WebSocket at /api/ws and reports at /api/reports.
+// (/terms → terms.html), the WebSocket at /api/ws and the setup check at /api/health.
 // Needs Redis: REDIS_URL, or a local Redis on the default port.
 
 import http from "node:http";
@@ -10,7 +10,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { attachChat } from "./lib/chat.js";
-import reportsHandler from "./lib/reports.js";
+import health from "./lib/health.js";
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.join(root, "public");
@@ -32,8 +32,8 @@ const TYPES = {
 
 const server = http.createServer(async (req, res) => {
   const { pathname } = new URL(req.url, "http://x");
-  if (pathname === "/api/reports") {
-    return reportsHandler(req, res).catch((e) => {
+  if (pathname === "/api/health") {
+    return health(req, res).catch((e) => {
       res.writeHead(500);
       res.end(e.message);
     });

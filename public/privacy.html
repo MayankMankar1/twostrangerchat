@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
-  <!-- Keep this page in step with what the code does (lib/config.js). -->
+  <!-- Keep this page in step with what the code does (lib/chat.js, lib/store.js). -->
   <header class="top">
     <a class="brand" href="/"><span class="brand-mark" aria-hidden="true"></span>linger</a>
   </header>
@@ -17,53 +17,38 @@
     <h1>Privacy Policy</h1>
     <p class="updated">Last updated: 11 December 2026</p>
 
-    <p>This page explains what Linger handles when you use the site.
-      Short version: no accounts, no names, no chat history.</p>
+    <p>Short version: Linger stores nothing about you. No account, no name, no IP address, no chat history.</p>
 
-    <h2>What we don't collect</h2>
-    <ul>
-      <li>No account, name, email or phone number.</li>
-      <li>No chat history: messages are passed to the other person and not saved, except in the
-        report case below.</li>
-      <li>No advertising or analytics cookies, and no tracking across sites.</li>
-    </ul>
+    <h2>Your messages</h2>
+    <p>A message goes from your browser, through our server, to the other person. It is never saved.
+      If the other person is briefly reconnecting, the message waits in the server's working memory
+      until it's delivered, and is removed the moment it is (or after 2 minutes if it never is).</p>
 
-    <h2>What we handle, and why</h2>
+    <h2>What the server keeps while you're connected</h2>
+    <p>To pair you with someone, the server holds a random session ID for you, who you're paired with,
+      and when the chat started. It's held in working memory, not a record, and is cleared within about
+      a minute of you leaving. It isn't linked to your IP address or anything else about you.</p>
+
+    <h2>What we don't do</h2>
     <ul>
-      <li><strong>Your IP address</strong> reaches our servers, as it does with any website. We don't store
-        it as-is. We store a one-way keyed hash of it, used for rate limits, link blocking and bans.
-        These records expire within minutes, after 1 hour for a link-spam block, or after 24 hours for
-        report-based bans and report counts.</li>
-      <li><strong>A random session ID</strong> lives in the page's memory while it's open, so a chat survives
-        a brief connection drop. It isn't stored on your device.</li>
-      <li><strong>Your last 5 messages</strong> are kept for 10 minutes, only so they can be attached to a
-        report if someone reports you. After 10 minutes they're deleted automatically.</li>
-      <li><strong>Reports</strong>: when someone reports a chat, we save the reason, the time, the reported
-        person's last few messages and the hashed IPs of both people. Reports are deleted after
-        30 days.</li>
+      <li>We don't read or store your IP address.</li>
+      <li>We don't save chats, and there's no report system that would.</li>
+      <li>We don't use cookies, analytics or ads.</li>
     </ul>
 
     <h2>Services we use</h2>
     <ul>
-      <li><strong>Vercel</strong> hosts the site. Its servers see your IP address and may keep standard
-        access logs.</li>
-      <li><strong>Upstash</strong> runs the Redis database that stores the short-lived data described above.</li>
-      <li><strong>Cloudflare Turnstile</strong> checks that you're a person before you chat. Cloudflare
-        processes data from your browser to do this, under its own privacy policy.</li>
+      <li><strong>Vercel</strong> hosts the site. Like any web host, its servers see your IP address and
+        may keep standard access logs.</li>
+      <li><strong>Upstash</strong> runs the Redis database that holds the working memory described above.</li>
+      <li><strong>Cloudflare Turnstile</strong>, when the site's human check is turned on, checks that
+        you're a person before you chat. Cloudflare processes data from your browser to do this, under
+        its own privacy policy.</li>
     </ul>
 
-    <h2>Who sees your messages</h2>
-    <p>The stranger you're chatting with. If you're reported, the site's operator can see the reported
-      messages. Don't share anything you wouldn't want a stranger to keep: the other person can always
-      copy or screenshot the chat.</p>
-
-    <h2>Legal requests</h2>
-    <p>We may share the limited data above with authorities when the law requires it, or to protect
-      someone from serious harm.</p>
-
-    <h2>Your rights</h2>
-    <p>Because we don't know who you are, we can't link stored data to you. Everything described above
-      deletes itself on the schedule shown.</p>
+    <h2>The other person</h2>
+    <p>The stranger you chat with sees your messages and can copy or screenshot them.
+      Don't share anything you wouldn't want a stranger to keep.</p>
   </main>
   <footer class="foot"><a href="/">Back to chat</a> · <a href="/terms">Terms</a></footer>
 </body>

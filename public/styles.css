@@ -276,18 +276,6 @@ body {
   font-size: 14px;
 }
 .status { color: var(--muted); }
-.linkbtn {
-  appearance: none;
-  background: none;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  color: var(--danger);
-  font: inherit;
-  font-weight: 600;
-  padding: 5px 14px;
-  cursor: pointer;
-}
-.linkbtn:hover { background: rgba(226, 115, 91, .12); }
 
 /* ---------- human check ---------- */
 .check {
@@ -300,25 +288,6 @@ body {
 .check p { margin: 0 0 12px; }
 
 .skip:disabled { opacity: .4; cursor: not-allowed; }
-
-/* ---------- report dialog ---------- */
-.dialog {
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  background: var(--surface);
-  color: var(--text);
-  padding: 24px;
-  width: min(420px, calc(100vw - 32px));
-}
-.dialog::backdrop { background: rgba(0, 0, 0, .6); }
-.dialog h2 { margin: 0 0 6px; font-size: 20px; letter-spacing: -0.01em; }
-.muted { color: var(--muted); font-size: 14px; margin: 0 0 16px; }
-.dialog fieldset { border: 0; padding: 0; margin: 0 0 20px; display: grid; gap: 10px; }
-.dialog label { display: flex; gap: 10px; align-items: center; cursor: pointer; }
-.dialog input[type="radio"] { accent-color: var(--accent); width: 16px; height: 16px; }
-.dialog-actions { display: flex; justify-content: flex-end; gap: 10px; }
-.btn.ghost { background: transparent; color: var(--text); border: 1px solid var(--line); }
-.btn.danger { background: var(--danger); color: #2a0d06; }
 
 /* ---------- footer ---------- */
 .foot {

@@ -15,8 +15,6 @@ import { hasLink } from "/linkcheck.js";
   const onlineEl = $("online");
   const toastEl = $("toast");
   const statusEl = $("status");
-  const reportBtn = $("report");
-  const reportDialog = $("report-dialog");
   const checkEl = $("check");
   const agree = $("agree");
   const startBtn = $("start");
@@ -53,7 +51,7 @@ import { hasLink } from "/linkcheck.js";
     ws.onclose = (e) => {
       online = false;
       clearInterval(pingTimer);
-      if (stopped || e.code === 4000 || e.code === 4010 || e.code === 4011) return;
+      if (stopped || e.code === 4000 || e.code === 4009 || e.code === 4011 || e.code === 4012) return;
       if (e.code === 4008) {
         setTimeout(connect, 60000);
         return;
@@ -218,12 +216,6 @@ import { hasLink } from "/linkcheck.js";
         notify("Stranger left");
         break;
 
-      case "reported":
-        showTyping(false);
-        sys("<strong>Thanks. Your report was saved</strong> and the chat ended.");
-        setState("ended");
-        break;
-
       case "fatal":
         stopped = true;
         checkEl.hidden = true;
@@ -259,7 +251,6 @@ import { hasLink } from "/linkcheck.js";
       ended: "Chat ended",
       idle: "",
     }[state];
-    reportBtn.hidden = !(chatting || state === "ended");
     cancelAnimationFrame(rafId);
 
     if (state === "searching" || state === "verifying") setSkip("cancel", "Cancel");
@@ -403,19 +394,12 @@ import { hasLink } from "/linkcheck.js";
 
   skipBtn.addEventListener("click", onSkip);
 
-  // Esc = skip / new chat (not while the report dialog is open)
+  // Esc = skip / new chat
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && !chat.hidden && !reportDialog.open) {
+    if (e.key === "Escape" && !chat.hidden) {
       e.preventDefault();
       onSkip();
     }
-  });
-
-  reportBtn.addEventListener("click", () => reportDialog.showModal());
-  reportDialog.addEventListener("close", () => {
-    if (reportDialog.returnValue !== "report") return;
-    const reason = new FormData($("report-form")).get("reason");
-    send({ type: "report", reason });
   });
 
   agree.addEventListener("change", () => (startBtn.disabled = !agree.checked));
