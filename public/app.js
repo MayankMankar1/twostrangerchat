@@ -172,7 +172,8 @@ import { hasLink } from "/linkcheck.js";
         break;
 
       case "online":
-        onlineEl.textContent = m.count.toLocaleString();
+        // Shows "10+" until the real count passes 10.
+        onlineEl.textContent = m.count > 10 ? m.count.toLocaleString() : "10+";
         break;
 
       case "searching":
