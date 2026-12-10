@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Linger: talk to a stranger</title>
+  <meta name="description" content="Anonymous text chat with a stranger. Stay at least 15 seconds before you skip.">
+  <meta name="theme-color" content="#15130f">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='none' stroke='%23f0a84a' stroke-width='4'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="/" aria-label="Linger home">
+      <span class="brand-mark" aria-hidden="true"></span>linger
+    </a>
+    <span class="online"><span class="dot" aria-hidden="true"></span><span id="online">–</span> online</span>
+  </header>
+
+  <!-- Landing -->
+  <main id="landing" class="landing">
+    <h1>Talk to a stranger.<br><em>Stay a little.</em></h1>
+    <p class="lede">Anonymous one-to-one text chat. No account, no names.
+      The catch: you can't skip for the first 15 seconds, so every chat gets a real chance.</p>
+
+    <label class="agree">
+      <input type="checkbox" id="agree">
+      <span>I'm 18 or older and I agree to the <a href="/terms" target="_blank" rel="noopener">Terms</a>
+        and <a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a>.</span>
+    </label>
+    <button id="start" class="btn primary big" disabled>Start chatting</button>
+
+    <ul class="rules">
+      <li>Be kind. There's a person on the other side.</li>
+      <li>Don't share your name, socials, or where you live.</li>
+      <li>See something wrong? Press Report. It ends the chat right away.</li>
+    </ul>
+  </main>
+
+  <!-- Chat -->
+  <main id="chat" class="chat" hidden>
+    <div class="chatbar">
+      <span id="status" class="status">Connecting…</span>
+      <button id="report" class="linkbtn" type="button" hidden>Report</button>
+    </div>
+
+    <div id="log" class="log" aria-live="polite"></div>
+
+    <div id="check" class="check" hidden>
+      <p>Quick check that you're a person.</p>
+      <div id="human-check-box"></div>
+    </div>
+
+    <div id="typing" class="typing" hidden><span></span><span></span><span></span> Stranger is typing</div>
+
+    <form id="composer" class="composer" autocomplete="off">
+      <button type="button" id="skip" class="skip">
+        <svg class="ring" viewBox="0 0 36 36" aria-hidden="true">
+          <circle class="ring-track" cx="18" cy="18" r="16"></circle>
+          <circle id="ring-fill" class="ring-fill" cx="18" cy="18" r="16"></circle>
+        </svg>
+        <span id="skip-label" class="skip-label">Skip</span>
+      </button>
+      <input id="input" class="input" type="text" maxlength="1000" placeholder="Say hi…" aria-label="Message" disabled>
+      <button id="send" class="btn primary send" type="submit" disabled>Send</button>
+    </form>
+  </main>
+
+  <!-- Report -->
+  <dialog id="report-dialog" class="dialog">
+    <form method="dialog" id="report-form">
+      <h2>Report this stranger</h2>
+      <p class="muted">The chat ends right away. Their last few messages are saved with the report.</p>
+      <fieldset>
+        <label><input type="radio" name="reason" value="spam" checked> Spam or ads</label>
+        <label><input type="radio" name="reason" value="harassment"> Harassment or hate</label>
+        <label><input type="radio" name="reason" value="sexual"> Sexual content</label>
+        <label><input type="radio" name="reason" value="underage"> Seems under 18</label>
+        <label><input type="radio" name="reason" value="other"> Something else</label>
+      </fieldset>
+      <div class="dialog-actions">
+        <button value="cancel" class="btn ghost" formnovalidate>Cancel</button>
+        <button value="report" class="btn danger">Report and end chat</button>
+      </div>
+    </form>
+  </dialog>
+
+  <footer class="foot" id="foot">
+    <a href="/terms">Terms</a> · <a href="/privacy">Privacy</a>
+  </footer>
+
+  <div id="toast" class="toast" role="status" hidden></div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

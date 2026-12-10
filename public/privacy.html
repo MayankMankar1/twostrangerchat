@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Privacy · Linger</title>
+  <meta name="theme-color" content="#15130f">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='none' stroke='%23f0a84a' stroke-width='4'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <!--
+    TEMPLATE. Before launch: fill in every [BRACKETED] part and have a lawyer
+    review this page. Keep it in step with what the code actually does.
+  -->
+  <header class="top">
+    <a class="brand" href="/"><span class="brand-mark" aria-hidden="true"></span>linger</a>
+  </header>
+  <main class="legal">
+    <h1>Privacy Policy</h1>
+    <p class="updated">Last updated: [DATE]</p>
+
+    <p>Linger is run by [YOUR NAME OR COMPANY]. This page explains what we handle when you use the site.
+      Short version: no accounts, no names, no chat history.</p>
+
+    <h2>What we don't collect</h2>
+    <ul>
+      <li>No account, name, email or phone number.</li>
+      <li>No chat history: messages are passed to the other person and not saved, except in the
+        report case below.</li>
+      <li>No advertising or analytics cookies, and no tracking across sites.</li>
+    </ul>
+
+    <h2>What we handle, and why</h2>
+    <ul>
+      <li><strong>Your IP address</strong> reaches our servers, as it does with any website. We don't store
+        it as-is. We store a one-way keyed hash of it, used for rate limits and bans. These records
+        expire within minutes, or after 24 hours for bans and reports counts.</li>
+      <li><strong>A random session ID</strong> lives in the page's memory while it's open, so a chat survives
+        a brief connection drop. It isn't stored on your device.</li>
+      <li><strong>Your last 5 messages</strong> are kept for 10 minutes, only so they can be attached to a
+        report if someone reports you. After 10 minutes they're deleted automatically.</li>
+      <li><strong>Reports</strong>: when someone reports a chat, we save the reason, the time, the reported
+        person's last few messages and the hashed IPs of both people. Reports are deleted after
+        30 days.</li>
+    </ul>
+
+    <h2>Services we use</h2>
+    <ul>
+      <li><strong>Vercel</strong> hosts the site. Its servers see your IP address and may keep standard
+        access logs.</li>
+      <li><strong>[REDIS PROVIDER, e.g. Upstash]</strong> stores the short-lived data described above.</li>
+      <li><strong>Cloudflare Turnstile</strong> checks that you're a person before you chat. Cloudflare
+        processes data from your browser to do this, under its own privacy policy.</li>
+    </ul>
+
+    <h2>Who sees your messages</h2>
+    <p>The stranger you're chatting with. If you're reported, the site's operator can see the reported
+      messages. Don't share anything you wouldn't want a stranger to keep: the other person can always
+      copy or screenshot the chat.</p>
+
+    <h2>Legal requests</h2>
+    <p>We may share the limited data above with authorities when the law requires it, or to protect
+      someone from serious harm.</p>
+
+    <h2>Your rights</h2>
+    <p>Because we don't know who you are, we usually can't link stored data to you. If you have a
+      question or request about your data, contact [CONTACT EMAIL].</p>
+  </main>
+  <footer class="foot"><a href="/">Back to chat</a> · <a href="/terms">Terms</a></footer>
+</body>
+</html>
