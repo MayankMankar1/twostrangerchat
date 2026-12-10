@@ -172,8 +172,9 @@ import { hasLink } from "/linkcheck.js";
         break;
 
       case "online":
-        // Shows "10+" until the real count passes 10.
-        onlineEl.textContent = m.count > 10 ? m.count.toLocaleString() : "10+";
+        // Shows 10 until more than 10 people are really online, then the real
+        // count, so the number never drops as people join.
+        onlineEl.textContent = Math.max(10, m.count).toLocaleString();
         break;
 
       case "searching":
