@@ -33,13 +33,14 @@
     <ul>
       <li>We don't read or store your IP address.</li>
       <li>We don't save chats, and there's no report system that would.</li>
-      <li>We don't use cookies, analytics or ads.</li>
+      <li>We don't use cookies or ads.</li>
     </ul>
 
     <h2>Services we use</h2>
     <ul>
       <li><strong>Vercel</strong> hosts the site. Like any web host, its servers see your IP address and
-        may keep standard access logs.</li>
+        may keep standard access logs. We use Vercel Web Analytics to understand how the site is used
+        (such as page views). This collects basic usage data but does not track you personally or use cookies.</li>
       <li><strong>Upstash</strong> runs the Redis database that holds the working memory described above.</li>
       <li><strong>Cloudflare Turnstile</strong>, when the site's human check is turned on, checks that
         you're a person before you chat. Cloudflare processes data from your browser to do this, under
@@ -51,5 +52,6 @@
       Don't share anything you wouldn't want a stranger to keep.</p>
   </main>
   <footer class="foot"><a href="/">Back to chat</a> · <a href="/terms">Terms</a></footer>
+  <script defer src="https://cdn.vercel-insights.com/v1/script.js"></script>
 </body>
 </html>
