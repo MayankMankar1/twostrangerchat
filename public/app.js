@@ -32,41 +32,81 @@ import { hasLink } from "/linkcheck.js";
   let stopped = false; // server refused us; don't reconnect
   let retryMs = 300;
   let pingTimer = 0;
+  let reconnectTimer = 0;
+  // Vercel freezes a connection's server at 5 minutes, so the page moves to a
+  // fresh connection at 4.5 minutes, before anything is lost.
+  const ROTATE_MS = 270000;
+  let rotateTimer = 0;
+  let rotating = false;
+  let oldWs = null; // the connection being replaced; still used to send until the new one is ready
 
   let minStay = 15000;
   let lockEnd = 0;
   let rafId = 0;
 
   // ---------- connection ----------
+  // A dropped connection (Vercel's 5-minute limit, a phone switching
+  // networks or apps) reconnects and resumes the same chat. The server keeps
+  // the chat open for a minute while that happens.
   function connect() {
+    clearTimeout(reconnectTimer);
+    if (ws && (ws.readyState === WebSocket.CONNECTING || ws.readyState === WebSocket.OPEN)) return;
     const proto = location.protocol === "https:" ? "wss:" : "ws:";
-    ws = new WebSocket(`${proto}//${location.host}/api/ws`);
+    const sock = new WebSocket(`${proto}//${location.host}/api/ws`);
+    ws = sock;
 
-    ws.onmessage = (e) => {
+    sock.onmessage = (e) => {
+      if (sock !== ws) return;
       let m;
       try { m = JSON.parse(e.data); } catch { return; }
       handle(m);
     };
 
-    ws.onclose = (e) => {
+    sock.onclose = (e) => {
+      if (sock !== ws) return; // an older connection we already replaced
       online = false;
       clearInterval(pingTimer);
       if (stopped || e.code === 4000 || e.code === 4009 || e.code === 4011 || e.code === 4012) return;
-      if (e.code === 4008) {
-        setTimeout(connect, 60000);
-        return;
-      }
       if (state === "chatting" || state === "searching") {
         statusEl.textContent = "Reconnecting…";
         input.disabled = sendBtn.disabled = true;
       }
-      setTimeout(connect, retryMs);
-      retryMs = Math.min(retryMs * 2, 10000);
+      reconnectTimer = setTimeout(connect, e.code === 4008 ? 60000 : retryMs);
+      retryMs = Math.min(retryMs * 2, 5000);
     };
   }
 
+  // Background tabs and sleeping phones delay timers, so reconnect at once
+  // when the page is visible again or the network comes back.
+  function reconnectNow() {
+    if (stopped || (ws && (ws.readyState === WebSocket.CONNECTING || ws.readyState === WebSocket.OPEN))) return;
+    retryMs = 300;
+    connect();
+  }
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) reconnectNow();
+  });
+  window.addEventListener("online", reconnectNow);
+
   function send(obj) {
     if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(obj));
+    else if (oldWs && oldWs.readyState === WebSocket.OPEN) oldWs.send(JSON.stringify(obj));
+  }
+
+  function rotate() {
+    if (stopped || rotating || !ws || ws.readyState !== WebSocket.OPEN) return;
+    rotating = true;
+    oldWs = ws;
+    ws = null;
+    connect(); // the new connection takes over the same session on "hello"
+  }
+
+  function finishRotation() {
+    rotating = false;
+    if (oldWs) {
+      try { oldWs.close(1000); } catch {}
+      oldWs = null;
+    }
   }
 
   // ---------- starting a chat ----------
@@ -125,7 +165,9 @@ import { hasLink } from "/linkcheck.js";
         minStay = m.minStayMs;
         clearInterval(pingTimer);
         pingTimer = setInterval(() => send({ type: "ping" }), 20000);
-        if (sid && (state === "chatting" || state === "searching")) {
+        clearTimeout(rotateTimer);
+        rotateTimer = setTimeout(rotate, ROTATE_MS);
+        if (sid && (rotating || state === "chatting" || state === "searching")) {
           send({ type: "resume", sid }); // pick up the chat where it was
         } else {
           sid = freshSid;
@@ -134,21 +176,26 @@ import { hasLink } from "/linkcheck.js";
         }
         break;
 
-      case "resumed":
+      case "resumed": {
         sid = m.sid;
         verified = m.verified;
+        const wasRotating = rotating;
+        finishRotation();
         if (m.state === "chatting") {
           lockEnd = performance.now() + m.lockRemainingMs;
           setState("chatting");
         } else if (m.state === "searching") {
           setState("searching");
-        } else {
+        } else if (state === "chatting" || !wasRotating) {
           sys("<strong>Stranger left.</strong>");
           setState("ended");
         }
+        // A handover while idle or between chats changes nothing on screen.
         break;
+      }
 
       case "resume_failed":
+        finishRotation();
         sid = freshSid;
         verified = false;
         if (state === "chatting") sys("Connection lost. The chat ended.");
@@ -172,9 +219,8 @@ import { hasLink } from "/linkcheck.js";
         break;
 
       case "online":
-        // Shows 10 until more than 10 people are really online, then the real
-        // count, so the number never drops as people join.
-        onlineEl.textContent = Math.max(10, m.count).toLocaleString();
+        // The real number of people online.
+        onlineEl.textContent = m.count.toLocaleString();
         break;
 
       case "searching":
@@ -218,7 +264,22 @@ import { hasLink } from "/linkcheck.js";
         notify("Stranger left");
         break;
 
+      case "partner_away":
+        statusEl.textContent = "Stranger's connection dropped…";
+        sys("Stranger's connection dropped. Waiting up to a minute for them to come back…");
+        break;
+
+      case "partner_back":
+        statusEl.textContent = "Chatting with a stranger";
+        sys("Stranger is back.");
+        break;
+
       case "fatal":
+        if (m.retry) {
+          // A passing problem: the connection closes and the page retries.
+          statusEl.textContent = m.message;
+          break;
+        }
         stopped = true;
         checkEl.hidden = true;
         if (chat.hidden) showChat();

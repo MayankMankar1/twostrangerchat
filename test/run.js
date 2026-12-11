@@ -272,15 +272,35 @@ async function main() {
     check(nkHealth.ok === true && nkHealth.botCheck.on === false, "/api/health reports the bot check as off");
     nk.leave();
 
+    // --- A clean close without "bye" (like Vercel's time limit) keeps the chat ---
+    const v1 = await client("V1", { port: PORTS[0], ip: "10.0.0.40" }).ready();
+    const v2 = await client("V2", { port: PORTS[1], ip: "10.0.0.41" }).ready();
+    await pair(v1, v2);
+    v1.ws.close(1001); // "going away", but no bye
+    check(await v2.none("ended", 3000), "a close without \"bye\" doesn't end the chat");
+    const v1b = client("V1b", { port: PORTS[1], ip: "10.0.0.40" });
+    await v1b.open(PORTS[1]);
+    await v1b.next("hello");
+    v1b.send({ type: "resume", sid: v1.sid });
+    const vr = await v1b.next("resumed");
+    v2.send({ type: "msg", text: "still here" });
+    check(vr.state === "chatting" && (await v1b.next("msg")).text === "still here", "the page reconnects and the chat carries on");
+    v1b.leave();
+    v2.leave();
+    await sleep(300);
+
     // --- Stranger's connection drops and never comes back ---
     const p = await client("P", { port: PORTS[0], ip: "10.0.0.10" }).ready();
     const q = await client("Q", { port: PORTS[1], ip: "10.0.0.11" }).ready();
     await pair(p, q);
     q.ws.terminate(); // no goodbye, no reconnect
     const started = Date.now();
-    const gone = await p.next("ended", 40000);
+    await p.next("partner_away", 40000);
+    const awaySecs = Math.round((Date.now() - started) / 1000);
+    check(awaySecs <= 30, `partner is told "connection dropped" after ${awaySecs}s`);
+    const gone = await p.next("ended", 90000);
     const secs = Math.round((Date.now() - started) / 1000);
-    check(gone.reason === "left" && secs <= 30, `partner who vanished is detected as gone (${secs}s)`);
+    check(gone.reason === "left" && secs >= 50 && secs <= 85, `partner who vanished is ended after about a minute (${secs}s)`);
     p.leave();
   } catch (e) {
     console.error("FAIL ", e.message);
