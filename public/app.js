@@ -219,8 +219,9 @@ import { hasLink } from "/linkcheck.js";
         break;
 
       case "online":
-        // The real number of people online.
-        onlineEl.textContent = m.count.toLocaleString();
+        // Shows "100+" until more than 100 people are really online, then the
+        // real count.
+        onlineEl.textContent = m.count > 100 ? m.count.toLocaleString() : "100+";
         break;
 
       case "searching":

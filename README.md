@@ -54,6 +54,22 @@ delivering links. To turn it on:
 - **Extra protection:** Vercel → Firewall can add a rate-limit rule on
   `/api/ws`. The app itself keeps no per-IP limits, since it never reads IPs.
 
+## See the real number of people online
+
+The header on the site shows "100+ online" until more than 100 people are
+connected. To see the real numbers:
+
+1. In Vercel → Settings → Environment Variables, add `STATS_TOKEN` with a
+   long random string, e.g. from
+   `node -e "console.log(require('crypto').randomBytes(24).toString('hex'))"`.
+2. Redeploy.
+3. Open `https://YOUR-SITE/api/stats?token=YOUR_STATS_TOKEN` and bookmark it.
+
+It shows how many people have the site open, how many are waiting, and how
+many chats are going on. Only counts, nothing about anyone. Without
+`STATS_TOKEN` the page doesn't exist. Keep the link private: anyone with it
+can see the numbers (nothing else).
+
 ## Links are blocked
 
 `public/linkcheck.js` is shared by the page and the server:
@@ -102,10 +118,12 @@ about a minute.
 |---|---|
 | `api/ws.js` | Vercel Function: the WebSocket at `/api/ws` |
 | `api/health.js` | Vercel Function: setup check at `/api/health` |
+| `api/stats.js` | Vercel Function: private live numbers at `/api/stats` |
 | `lib/chat.js` | Chat server: sessions, matching, lock, limits, links |
 | `lib/store.js` | Redis working memory: queue, pairs, mailboxes |
 | `lib/config.js` | Every setting, and finding the Redis address |
 | `lib/health.js` | The setup check |
+| `lib/stats.js` | The private stats page |
 | `public/` | The page, link checker, Terms and Privacy |
 | `dev-server.js` | Local server that mimics Vercel |
 | `vercel.json` | Static folder, function time limit, security headers |

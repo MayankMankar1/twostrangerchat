@@ -131,7 +131,7 @@ async function pair(a, b) {
 async function main() {
   const r = new Redis(REDIS_URL);
   await clearKeys(r);
-  const servers = await Promise.all(PORTS.slice(0, 2).map((p) => startServer(p)));
+  const servers = await Promise.all(PORTS.slice(0, 2).map((p) => startServer(p, { STATS_TOKEN: "test-stats" })));
 
   try {
     // --- Origin check ---
@@ -248,6 +248,17 @@ async function main() {
     const h = await (await fetch(`http://localhost:${PORTS[0]}/api/health`)).json();
     check(h.ok === true && h.redis.connected === true, "/api/health reports Redis connected");
 
+    // --- Private stats page ---
+    const s1 = await client("S1", { port: PORTS[0], ip: "10.0.0.50" }).ready();
+    const s2 = await client("S2", { port: PORTS[1], ip: "10.0.0.51" }).ready();
+    await pair(s1, s2);
+    const noTok = await fetch(`http://localhost:${PORTS[0]}/api/stats?token=wrong`);
+    check(noTok.status === 401, "/api/stats refuses a wrong token");
+    const st = await (await fetch(`http://localhost:${PORTS[1]}/api/stats?token=test-stats`)).json();
+    check(st.online >= 2 && st.chats >= 1 && st.chatting >= 2, `/api/stats shows the real numbers (online ${st.online}, chats ${st.chats})`);
+    s1.leave();
+    s2.leave();
+
     // --- A Vercel deployment with no Redis says so clearly ---
     const bare = await startServer(PORTS[2], { VERCEL: "1", REDIS_URL: "" });
     servers.push(bare);
@@ -270,6 +281,8 @@ async function main() {
     check(nkHello.turnstileSiteKey === null && !!nkOk, "without Turnstile keys the bot check is off and chats can start");
     const nkHealth = await (await fetch(`http://localhost:${PORTS[3]}/api/health`)).json();
     check(nkHealth.ok === true && nkHealth.botCheck.on === false, "/api/health reports the bot check as off");
+    const noStats = await fetch(`http://localhost:${PORTS[3]}/api/stats?token=anything`);
+    check(noStats.status === 404, "/api/stats doesn't exist until STATS_TOKEN is set");
     nk.leave();
 
     // --- A clean close without "bye" (like Vercel's time limit) keeps the chat ---

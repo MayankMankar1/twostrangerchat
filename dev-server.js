@@ -11,6 +11,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { attachChat } from "./lib/chat.js";
 import health from "./lib/health.js";
+import stats from "./lib/stats.js";
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.join(root, "public");
@@ -32,6 +33,12 @@ const TYPES = {
 
 const server = http.createServer(async (req, res) => {
   const { pathname } = new URL(req.url, "http://x");
+  if (pathname === "/api/stats") {
+    return stats(req, res).catch((e) => {
+      res.writeHead(500);
+      res.end(e.message);
+    });
+  }
   if (pathname === "/api/health") {
     return health(req, res).catch((e) => {
       res.writeHead(500);
